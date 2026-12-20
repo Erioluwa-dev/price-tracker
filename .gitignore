@@ -10,3 +10,4 @@ ios/
 .DS_Store
 Thumbs.db
 expo-env.d.ts
+.claude/worktrees/
