@@ -13,35 +13,40 @@ Built from [PRD.md](./PRD.md). Each card is one piece of work that a single agen
 ## Phase 0: Foundations
 
 ### Wave 1
-- [ ] **C1: Project setup and CI** · Worker (open) · needs: none
-  - [ ] Expo (React Native) app in TypeScript strict mode, using bun
-  - [ ] Linting, type checking and a test runner, each with one command
-  - [ ] Navigation shell with placeholder screens: Products, Calculator, Product detail
-  - [ ] GitHub Actions runs typecheck, lint and tests on every push and PR
-  - [ ] `.gitignore` covers env files and build output
+- [x] **C1: Project setup and CI** · Worker (open) · needs: none
+  - [x] Expo (React Native) app in TypeScript strict mode, using bun
+  - [x] Linting, type checking and a test runner, each with one command
+  - [x] Navigation shell with placeholder screens: Products, Calculator, Product detail
+  - [x] GitHub Actions runs typecheck, lint and tests on every push and PR
+  - [x] `.gitignore` covers env files and build output
   - **Accept:** a fresh clone runs `bun install` and then all three checks pass locally and in CI; the app opens on the Products placeholder
 
 ## Phase 1: Core logic (no UI)
 
 ### Wave 2 (parallel)
-- [ ] **C2: Pricing engine** · Worker (fast) · needs: C1
-  - [ ] Money handled in kobo (integers)
-  - [ ] Logistics lines summed and split by items in batch
-  - [ ] Caution as a % of cost or a fixed amount
-  - [ ] Recommended price rounded up to the next ₦50
-  - [ ] Discount as % or ₦, rounded up to the next ₦50
-  - [ ] Profit and margin for both prices; customer total with delivery
-  - [ ] Break-even flag and loss per item
+- [x] **C2: Pricing engine** · Worker (fast) · needs: C1
+  - [x] Money handled in kobo (integers)
+  - [x] Logistics lines summed and split by items in batch
+  - [x] Caution as a % of cost or a fixed amount
+  - [x] Recommended price rounded up to the next ₦50
+  - [x] Discount as % or ₦, rounded up to the next ₦50
+  - [x] Profit and margin for both prices; customer total with delivery
+  - [x] Break-even flag and loss per item
   - **Accept:** the PRD worked example gives exact outputs; delivery changes only the customer total; a discount below base cost raises the flag with the right loss; markup 0% and batch of 1 work
-- [ ] **C3: Input validation and ₦ formatting** · Worker (fast) · needs: C1
-  - [ ] Parse typed ₦ amounts into kobo; display kobo as ₦ with thousands separators
-  - [ ] Rules: no negatives, required name/cost/markup, batch ≥ 1 and whole, discount ≤ 100% and ≤ recommended price, hint above 300% markup
+- [x] **C3: Input validation and ₦ formatting** · Worker (fast) · needs: C1
+  - [x] Parse typed ₦ amounts into kobo; display kobo as ₦ with thousands separators
+  - [x] Rules: no negatives, required name/cost/markup, batch ≥ 1 and whole, discount ≤ 100% and ≤ recommended price, hint above 300% markup
   - **Accept:** each rule has a passing test with a clear message per field
-- [ ] **C4: Product storage** · Worker (fast) · needs: C1
-  - [ ] Save, list, search by name, get, update, delete
-  - [ ] Stores inputs only (logistics and other-cost lines included), plus created/updated dates
-  - [ ] An in-memory version with the same interface, for tests
+- [x] **C4: Product storage** · Worker (fast) · needs: C1
+  - [x] Save, list, search by name, get, update, delete
+  - [x] Stores inputs only (logistics and other-cost lines included), plus created/updated dates
+  - [x] An in-memory version with the same interface, for tests
   - **Accept:** the same test suite passes against both versions; data survives an app restart; updating changes "last updated"
+
+### Carried into Phase 2 (small, from review)
+- [ ] Rollback failure must not hide the original migration error
+- [ ] Tests for a bad caution tag, a bad cost line, a bad delivery fee, and a migration rollback
+- [ ] Rename the misnamed "non-finite-looking cost" test
 
 ## Phase 2: Screens
 
