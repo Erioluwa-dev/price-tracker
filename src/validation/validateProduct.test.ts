@@ -14,14 +14,13 @@ const valid: PriceInput = {
 
 const withInput = (patch: Partial<PriceInput>): PriceInput => ({ ...valid, ...patch });
 
-const errorsOf = (name: string, input: PriceInput) => {
-  const result = validateProduct(name, input);
-  return result.ok ? {} : result.errors;
-};
+const errorsOf = (name: string, input: PriceInput) => validateProduct(name, input).errors;
+
+const OK = { ok: true, errors: {}, hints: {} };
 
 describe("validateProduct", () => {
   it("accepts a valid product", () => {
-    expect(validateProduct("Rice", valid)).toEqual({ ok: true });
+    expect(validateProduct("Rice", valid)).toEqual(OK);
   });
 
   it("accepts minimal values: markup 0, no discount, no delivery, batch 1", () => {
@@ -34,7 +33,7 @@ describe("validateProduct", () => {
       otherCosts: [],
       caution: { type: "fixed", amountKobo: 0 },
     });
-    expect(validateProduct("Rice", input)).toEqual({ ok: true });
+    expect(validateProduct("Rice", input)).toEqual(OK);
   });
 
   it("requires a name", () => {
@@ -93,14 +92,20 @@ describe("validateProduct", () => {
   it("hints, without erroring, when markup is above 300", () => {
     const result = validateProduct("Rice", withInput({ markupPercent: 301 }));
     expect(result).toEqual({
-      ok: false,
+      ok: true,
       errors: {},
       hints: { markup: "That is a very high markup, check this" },
     });
   });
 
+  it("keeps the markup hint alongside real errors with ok false", () => {
+    const result = validateProduct("", withInput({ markupPercent: 400 }));
+    expect(result.ok).toBe(false);
+    expect(result.hints.markup).toBeDefined();
+  });
+
   it("does not hint at exactly 300", () => {
-    expect(validateProduct("Rice", withInput({ markupPercent: 300 }))).toEqual({ ok: true });
+    expect(validateProduct("Rice", withInput({ markupPercent: 300 }))).toEqual(OK);
   });
 
   it("limits discount percent to 0-100", () => {
@@ -140,20 +145,18 @@ describe("validateProduct", () => {
     expect(errorsOf("Rice", withInput({ deliveryFeeKobo: -1 })).deliveryFee).toBe(
       "Cannot be negative",
     );
-    expect(validateProduct("Rice", withInput({ deliveryFeeKobo: null }))).toEqual({ ok: true });
-    expect(validateProduct("Rice", withInput({ deliveryFeeKobo: 0 }))).toEqual({ ok: true });
+    expect(validateProduct("Rice", withInput({ deliveryFeeKobo: null }))).toEqual(OK);
+    expect(validateProduct("Rice", withInput({ deliveryFeeKobo: 0 }))).toEqual(OK);
   });
 
   it("does not check a fixed discount against the price", () => {
     const input = withInput({ discount: { type: "fixed", amountKobo: 999999999 } });
-    expect(validateProduct("Rice", input)).toEqual({ ok: true });
+    expect(validateProduct("Rice", input)).toEqual(OK);
   });
 
   it("reports several errors at once", () => {
     const result = validateProduct("", withInput({ costPriceKobo: 0, batchQuantity: 0 }));
     expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(Object.keys(result.errors).sort()).toEqual(["batchQuantity", "costPrice", "name"]);
-    }
+    expect(Object.keys(result.errors).sort()).toEqual(["batchQuantity", "costPrice", "name"]);
   });
 });

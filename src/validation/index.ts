@@ -13,9 +13,11 @@ export type FieldKey =
 
 export type FieldMessages = Partial<Record<FieldKey, string>>;
 
-export type ValidationResult =
-  | { ok: true }
-  | { ok: false; errors: FieldMessages; hints: FieldMessages };
+export interface ValidationResult {
+  ok: boolean;
+  errors: FieldMessages;
+  hints: FieldMessages;
+}
 
 const HIGH_MARKUP_PERCENT = 300;
 
@@ -88,6 +90,5 @@ export function validateProduct(name: string, input: PriceInput): ValidationResu
     if (deliveryError) errors.deliveryFee = deliveryError;
   }
 
-  if (Object.keys(errors).length === 0 && Object.keys(hints).length === 0) return { ok: true };
-  return { ok: false, errors, hints };
+  return { ok: Object.keys(errors).length === 0, errors, hints };
 }
