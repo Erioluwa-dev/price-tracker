@@ -1,0 +1,94 @@
+# Price Tracker: Build Checklist
+
+Built from [PRD.md](./PRD.md). Each card is one piece of work that a single agent can finish and show working on its own. "Needs" lists only true blockers. Cards in the same wave can run in parallel (up to 3 at a time).
+
+**Agents**
+- **Worker (fast):** cards with an exact spec (Sonnet / DeepSeek Flash)
+- **Worker (open):** cards that need design or judgement (Opus)
+- **Checker:** re-runs the checks independently and gives a verdict; never fixes anything
+- **You:** steps only a human can do (accounts, devices, store listings)
+
+---
+
+## Phase 0: Foundations
+
+### Wave 1
+- [ ] **C1: Project setup and CI** · Worker (open) · needs: none
+  - [ ] Expo (React Native) app in TypeScript strict mode, using bun
+  - [ ] Linting, type checking and a test runner, each with one command
+  - [ ] Navigation shell with placeholder screens: Products, Calculator, Product detail
+  - [ ] GitHub Actions runs typecheck, lint and tests on every push and PR
+  - [ ] `.gitignore` covers env files and build output
+  - **Accept:** a fresh clone runs `bun install` and then all three checks pass locally and in CI; the app opens on the Products placeholder
+
+## Phase 1: Core logic (no UI)
+
+### Wave 2 (parallel)
+- [ ] **C2: Pricing engine** · Worker (fast) · needs: C1
+  - [ ] Money handled in kobo (integers)
+  - [ ] Logistics lines summed and split by items in batch
+  - [ ] Caution as a % of cost or a fixed amount
+  - [ ] Recommended price rounded up to the next ₦50
+  - [ ] Discount as % or ₦, rounded up to the next ₦50
+  - [ ] Profit and margin for both prices; customer total with delivery
+  - [ ] Break-even flag and loss per item
+  - **Accept:** the PRD worked example gives exact outputs; delivery changes only the customer total; a discount below base cost raises the flag with the right loss; markup 0% and batch of 1 work
+- [ ] **C3: Input validation and ₦ formatting** · Worker (fast) · needs: C1
+  - [ ] Parse typed ₦ amounts into kobo; display kobo as ₦ with thousands separators
+  - [ ] Rules: no negatives, required name/cost/markup, batch ≥ 1 and whole, discount ≤ 100% and ≤ recommended price, hint above 300% markup
+  - **Accept:** each rule has a passing test with a clear message per field
+- [ ] **C4: Product storage** · Worker (fast) · needs: C1
+  - [ ] Save, list, search by name, get, update, delete
+  - [ ] Stores inputs only (logistics and other-cost lines included), plus created/updated dates
+  - [ ] An in-memory version with the same interface, for tests
+  - **Accept:** the same test suite passes against both versions; data survives an app restart; updating changes "last updated"
+
+## Phase 2: Screens
+
+### Wave 3 (parallel)
+- [ ] **C5: Calculator screen** · Worker (open) · needs: C2, C3
+  - [ ] Input groups: Costs, Logistics, Pricing, Delivery
+  - [ ] Logistics list starting with "Transportation", with quick-add suggestions and custom labels; editable other-costs list
+  - [ ] Toggles for caution (% / ₦) and discount (none / % / ₦); delivery on/off
+  - [ ] Sticky results panel that updates as you type; red break-even warning
+  - **Accept:** a screen test types the worked example and sees the exact results; inline errors appear for invalid input
+- [ ] **C7: Products list** · Worker (fast) · needs: C4
+  - [ ] Name, selling price, discount price, last updated
+  - [ ] Search, empty state with "Price your first product", add button
+  - **Accept:** screen tests with the in-memory store cover empty, filled and search results
+- [ ] **C8: Product detail** · Worker (fast) · needs: C2, C4
+  - [ ] Read-only breakdown listing each logistics and other-cost line
+  - [ ] Edit, and Delete with confirmation
+  - **Accept:** screen test shows every line and the correct totals; delete removes the product and returns to the list
+
+### Wave 4 (parallel)
+- [ ] **C6: Save and edit flow** · Worker (fast) · needs: C4, C5
+  - [ ] Save from the calculator creates a product; editing loads it, saves changes and updates the date; a below-break-even product can still be saved
+  - **Accept:** screen test runs create → list → edit → list with the in-memory store
+- [ ] **C9: Share as image** · Worker (open) · needs: C8
+  - [ ] A customer-facing card: name, selling price, discount price (if any), delivery
+  - [ ] **Never** shows cost price, profit or margin
+  - [ ] Opens the phone's share sheet (WhatsApp and others)
+  - **Accept:** a test confirms the card has no cost/profit/margin; the share sheet opens with an image on a real device
+
+## Phase 3: Finish
+
+### Wave 5 (parallel)
+- [ ] **C10: Visual design pass** · Worker (open) + Judge · needs: C5–C9
+  - [ ] Consistent colours, type, spacing and touch targets on every screen; light and dark mode
+  - **Accept:** screenshots of every screen scored by a separate judge agent; minimum 44pt touch targets; text contrast meets WCAG AA
+- [ ] **C12: Acceptance run** · Checker · needs: C5–C9
+  - [ ] Every acceptance criterion in PRD section 8 checked against the real app, each with evidence
+  - **Accept:** a report with pass/fail and evidence per criterion; failures become new cards
+
+### Wave 6
+- [ ] **C11: Release build** · Worker (fast) + You · needs: C10, C12
+  - [ ] App name, icon and splash screen
+  - [ ] Build config for an installable Android build (and iOS if wanted)
+  - [ ] **You:** create or log in to the Expo account; install the build on your phone and try it
+  - **Accept:** an installable build runs on a real phone in airplane mode
+
+---
+
+## Not in this checklist (from the PRD)
+Accounts and sync, multiple currencies, size/quantity tiers, price history, inventory, platform fees and VAT. Export/import of saved products is the likely first follow-up after launch.
