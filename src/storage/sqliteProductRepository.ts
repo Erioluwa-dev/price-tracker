@@ -43,6 +43,43 @@ const MIGRATIONS: Record<number, string> = {
   );`,
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+const isCostLines = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.every(
+    (line) =>
+      isRecord(line) &&
+      typeof line.label === "string" &&
+      isFiniteNumber(line.amountKobo),
+  );
+
+const isAmountOrPercent = (value: unknown, allowNone: boolean): boolean => {
+  if (!isRecord(value)) return false;
+  if (value.type === "percent") return isFiniteNumber(value.percent);
+  if (value.type === "fixed") return isFiniteNumber(value.amountKobo);
+  return allowNone && value.type === "none";
+};
+
+/** Rows are untrusted JSON; a bare cast would let null or {} reach the app. */
+export function isPriceInput(value: unknown): value is PriceInput {
+  return (
+    isRecord(value) &&
+    isFiniteNumber(value.costPriceKobo) &&
+    isFiniteNumber(value.batchQuantity) &&
+    isFiniteNumber(value.markupPercent) &&
+    isCostLines(value.logistics) &&
+    isCostLines(value.otherCosts) &&
+    isAmountOrPercent(value.caution, false) &&
+    isAmountOrPercent(value.discount, true) &&
+    (value.deliveryFeeKobo === null || isFiniteNumber(value.deliveryFeeKobo))
+  );
+}
+
 export async function migrate(db: SqlDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>(
     "PRAGMA user_version",
@@ -55,7 +92,16 @@ export async function migrate(db: SqlDatabase): Promise<void> {
     if (sql === undefined) {
       throw new Error(`Missing migration for schema version ${next}`);
     }
-    await db.execAsync(`${sql}\nPRAGMA user_version = ${next};`);
+    // One transaction per step so a failure never leaves a half-applied
+    // schema with an unbumped version.
+    await db.execAsync("BEGIN");
+    try {
+      await db.execAsync(`${sql}\nPRAGMA user_version = ${next};`);
+      await db.execAsync("COMMIT");
+    } catch (error) {
+      await db.execAsync("ROLLBACK");
+      throw error;
+    }
     version = next;
   }
 }
@@ -160,7 +206,10 @@ export class SqliteProductRepository implements ProductRepository {
 
   private toProduct(row: ProductRow): Product | null {
     try {
-      const input = JSON.parse(row.input_json) as PriceInput;
+      const input: unknown = JSON.parse(row.input_json);
+      if (!isPriceInput(input)) {
+        throw new Error("Stored input does not match the PriceInput shape");
+      }
       return {
         id: row.id,
         name: row.name,

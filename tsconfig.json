@@ -2,9 +2,7 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    "types": [
-      "jest"
-    ]
+    "types": []
   },
   "include": [
     "**/*.ts",
@@ -14,6 +12,10 @@
   ],
   "exclude": [
     "node_modules",
-    ".claude"
+    ".claude",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.testHelper.ts",
+    "__tests__/**"
   ]
 }
