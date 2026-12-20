@@ -4,40 +4,35 @@ const ROUND_STEP_KOBO = 5000;
 const BASIS_POINTS = 10000;
 
 export interface PriceLine {
-  /** Selling price per item. */
   priceKobo: Kobo;
-  /** priceKobo minus baseCostKobo; negative when selling at a loss. */
+  /** Negative when selling at a loss. */
   profitKobo: Kobo;
-  /** profitKobo / priceKobo as a fraction; 0 when price is 0. */
+  /** Fraction of price; 0 when price is 0 to avoid dividing by zero. */
   margin: number;
-  /** priceKobo plus the delivery fee (0 when delivery is off). */
   customerTotalKobo: Kobo;
 }
 
 export interface DiscountLine extends PriceLine {
-  /** True when priceKobo is below baseCostKobo. */
   belowBreakEven: boolean;
-  /** baseCostKobo minus priceKobo when below break-even, otherwise 0. */
   lossPerItemKobo: Kobo;
 }
 
 export interface PriceResult {
   logisticsTotalKobo: Kobo;
-  /** Logistics total spread over the batch, rounded up. */
+  /** Rounded up so the batch total is always fully recovered. */
   logisticsPerItemKobo: Kobo;
   cautionKobo: Kobo;
-  /** Cost + logistics per item + other costs + caution. */
   baseCostKobo: Kobo;
   recommended: PriceLine;
-  /** Null when the discount type is "none". */
   discounted: DiscountLine | null;
-  /** True when a fixed discount is at least the recommended price. */
   discountExceedsPrice: boolean;
 }
 
 const sum = (lines: { amountKobo: Kobo }[]): Kobo =>
   lines.reduce((total, line) => total + line.amountKobo, 0);
 
+// Percentages become integer basis points so repeated float math cannot drift.
+// Prices round UP to the next step to protect profit.
 const toBasisPoints = (percent: number): number =>
   Math.round(percent * (BASIS_POINTS / 100));
 

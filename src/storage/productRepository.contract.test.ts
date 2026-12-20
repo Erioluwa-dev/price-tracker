@@ -1,4 +1,3 @@
-/// <reference types="node" />
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -179,6 +178,35 @@ describe("SqliteProductRepository specifics", () => {
     const listed = await repo.list();
     expect(listed.map((p) => p.id)).toEqual([good.id]);
     expect(corrupt.map((r) => r.id)).toEqual(["bad"]);
+    db.close();
+  });
+
+  it.each([
+    ["null", "null"],
+    ["empty object", "{}"],
+    ["string", '"x"'],
+    [
+      "wrong discount tag",
+      JSON.stringify({ ...input, discount: { type: "bogus" } }),
+    ],
+    [
+      "non-finite-looking cost",
+      JSON.stringify({ ...input, costPriceKobo: "100" }),
+    ],
+  ])("treats a shape-corrupt row (%s) as corrupt", async (_name, json) => {
+    const db = openNodeDatabase(":memory:");
+    const corrupt: { id: string }[] = [];
+    const repo = await SqliteProductRepository.open(db, {
+      onCorruptRow: (row) => corrupt.push(row),
+    });
+    const good = await repo.create("Good", input);
+    await db.runAsync(
+      "INSERT INTO products (id, name, input_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+      ["bad", "Bad", json, 1, 1],
+    );
+    expect((await repo.list()).map((p) => p.id)).toEqual([good.id]);
+    expect(corrupt.map((r) => r.id)).toEqual(["bad"]);
+    expect(await repo.get("bad")).toBeNull();
     db.close();
   });
 
