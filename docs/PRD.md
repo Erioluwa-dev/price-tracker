@@ -38,8 +38,8 @@ A mobile app (iOS and Android) that helps a small seller price a product. The se
 |---|---|---|---|
 | Product name | Yes | | |
 | Cost price (per item) | Yes | | ₦ |
-| Logistics | No | 0 | ₦ total for the batch (transport, loading and similar) |
-| Items in batch | No | 1 | Spreads logistics across the items. Whole number ≥ 1 |
+| Logistics | No | none | Zero or more named lines, each a ₦ total for the batch. Starts with one empty "Transportation" line. Quick-add suggestions: Loading/offloading, Storage, Customs/clearing. The seller can also type their own label |
+| Items in batch | No | 1 | Spreads the logistics total across the items. Whole number ≥ 1 |
 | Other costs | No | none | Zero or more named lines per item, e.g. "Packaging ₦500" |
 | Caution (damage buffer) | No | 5% | Toggle: % of cost price, or a fixed ₦ amount per item |
 | Markup | Yes | 30% | % |
@@ -49,7 +49,8 @@ A mobile app (iOS and Android) that helps a small seller price a product. The se
 ### Formulas
 
 ```
-logistics per item = logistics ÷ items in batch
+logistics total    = sum(logistics lines)
+logistics per item = logistics total ÷ items in batch
 caution            = cost price × caution %        (or the fixed ₦ amount)
 base cost          = cost price + logistics per item + sum(other costs) + caution
 recommended price  = roundUp50(base cost × (1 + markup %))
@@ -68,7 +69,7 @@ customer total     = selling price + delivery fee
 | Item | ₦ |
 |---|---|
 | Cost price | 10,000 |
-| Logistics 3,000 ÷ 2 items | 1,500 |
+| Logistics: transportation 2,000 + loading 1,000 = 3,000 ÷ 2 items | 1,500 |
 | Packaging | 500 |
 | Caution 5% of cost | 500 |
 | **Base cost** | **12,500** |
@@ -87,7 +88,7 @@ customer total     = selling price + delivery fee
 ## 5. Screens
 
 1. **Products (home):** a list of saved products showing name, selling price, discount price (if any) and last updated. Has search by name, an empty state with a "Price your first product" button, and an add button.
-2. **Calculator (new or edit):** the inputs from section 4, grouped as Costs, Pricing and Delivery, with a sticky results panel (base cost, recommended price, discount price, profit, margin, customer total). Has Save, plus Delete when editing.
+2. **Calculator (new or edit):** the inputs from section 4, grouped as Costs, Logistics, Pricing and Delivery. Logistics and other costs are editable lists: add a line, rename it, remove it, with a sticky results panel (base cost, recommended price, discount price, profit, margin, customer total). Has Save, plus Delete when editing.
 3. **Product detail:** a read-only breakdown with Edit, Share as image and Delete (with confirmation).
 
 ## 6. Data model (on the device)
@@ -95,7 +96,8 @@ customer total     = selling price + delivery fee
 ```
 Product
   id, name
-  costPriceKobo, logisticsKobo, batchQuantity
+  costPriceKobo, batchQuantity
+  logistics: [{ label, amountKobo }]
   otherCosts: [{ label, amountKobo }]
   cautionType: "percent" | "fixed", cautionValue
   markupPercent
@@ -118,6 +120,7 @@ Only the inputs are stored. Results are always recalculated, so changing the for
 
 - [ ] Entering the worked example inputs gives exactly the worked example outputs
 - [ ] A discount below base cost shows the loss warning, and the product can still be saved
+- [ ] Logistics can be entered as several named lines (e.g. transportation, loading). The results panel shows the logistics total and the per-item share, and the detail screen lists each line
 - [ ] The delivery fee changes the customer total only; it does not change profit, margin or the discount
 - [ ] Saved products survive closing and reopening the app, and work in airplane mode
 - [ ] Editing a product updates its "last updated" date
