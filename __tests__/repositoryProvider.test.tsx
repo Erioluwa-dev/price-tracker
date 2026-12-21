@@ -1,5 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { renderRouter } from "expo-router/testing-library";
 import { Text } from "react-native";
+
+import RootLayout from "../app/_layout";
+import ProductDetailScreen from "../app/product/[id]";
 
 import { openDeviceProductRepository } from "../src/storage/openDeviceDatabase";
 import {
@@ -73,6 +77,18 @@ describe("RepositoryProvider", () => {
     expect(await screen.findByText("repository ready")).toBeTruthy();
     expect(open).toHaveBeenCalledTimes(2);
     warn.mockRestore();
+  });
+
+  it("is mounted by the root layout, and a link survives the wait", async () => {
+    open.mockResolvedValue(await deviceRepository());
+
+    await renderRouter(
+      { _layout: RootLayout, "product/[id]": ProductDetailScreen },
+      { initialUrl: "/product/id-1" },
+    );
+
+    expect(await screen.findByText("Rice")).toBeTruthy();
+    expect(screen).toHavePathname("/product/id-1");
   });
 
   it("refuses to be used outside the provider", async () => {

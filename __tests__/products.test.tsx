@@ -49,7 +49,8 @@ describe("Products list", () => {
 
     await fireEvent.press(await screen.findByText("Beans"));
 
-    expect(await screen.findByText("Product stub id-2")).toBeTruthy();
+    expect(await screen.findByLabelText("Base cost: ₦12,500")).toBeTruthy();
+    expect(screen).toHavePathname("/product/id-2");
   });
 
   it("goes to the calculator from the add button", async () => {
@@ -123,7 +124,7 @@ describe("Products list", () => {
     const { repository } = await seeded();
     await renderApp(repository);
     await fireEvent.press(await screen.findByText("Beans"));
-    await screen.findByText("Product stub id-2");
+    await screen.findByLabelText("Edit");
 
     await repository.delete("id-2");
     const { router } = jest.requireActual<typeof import("expo-router")>(
