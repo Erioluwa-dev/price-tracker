@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
-import type { ComponentType } from "react";
+import type { ReactElement } from "react";
 import { Text } from "react-native";
 
 import ProductsScreen from "../../app/index";
@@ -18,7 +18,7 @@ function CalculatorStub() {
 export function renderApp(
   repository: ProductRepository,
   initialUrl = "/",
-  calculator: ComponentType = CalculatorStub,
+  calculator: () => ReactElement = CalculatorStub,
 ) {
   return renderRouter(
     {
