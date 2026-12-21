@@ -79,16 +79,29 @@ interface ButtonProps {
   text: string;
   label?: string;
   filled?: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }
 
-export function Button({ text, label = text, filled = false, onPress }: ButtonProps) {
+export function Button({
+  text,
+  label = text,
+  filled = false,
+  disabled = false,
+  onPress,
+}: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={[styles.button, filled ? styles.buttonFilled : null]}
+      style={[
+        styles.button,
+        filled ? styles.buttonFilled : null,
+        disabled ? styles.disabled : null,
+      ]}
     >
       <Text style={filled ? styles.filledText : styles.buttonText}>{text}</Text>
     </Pressable>
@@ -132,6 +145,7 @@ const styles = StyleSheet.create({
     borderRadius: spacing.sm,
   },
   option: { flex: 1 },
+  disabled: { opacity: 0.5 },
   buttonFilled: { backgroundColor: colors.primary },
   buttonText: { color: colors.primary, fontSize: 16 },
   filledText: { color: colors.onPrimary, fontSize: 16, fontWeight: "700" },
