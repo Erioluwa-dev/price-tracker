@@ -9,6 +9,8 @@ import {
   View,
 } from "react-native";
 
+import { ShareSection } from "../share/ShareSection";
+import { toShareCardProps } from "../share/toShareCardProps";
 import { useProductRepository } from "../storage/RepositoryProvider";
 import type { Product } from "../storage/types";
 import { colors, spacing } from "../ui/theme";
@@ -120,14 +122,11 @@ export function ProductDetail({ id }: { id: string }) {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View>
-        <Text accessibilityRole="header" style={styles.name}>
-          {product.name}
-        </Text>
-        <Text style={styles.updated}>
-          {`Updated ${formatDate(product.updatedAt)}`}
-        </Text>
-      </View>
+      <Text style={styles.updated}>
+        {`Updated ${formatDate(product.updatedAt)}`}
+      </Text>
+      {/* The card's heading is also this screen's: the name appears once. */}
+      <ShareSection {...toShareCardProps(product)} />
       <Breakdown input={product.input} />
       {deleteFailed && (
         <Text accessibilityRole="alert" style={styles.failure}>
@@ -161,7 +160,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     paddingBottom: spacing.lg * 2,
   },
-  name: { color: colors.text, fontSize: 22, fontWeight: "700" },
   updated: { color: colors.muted },
   failure: { color: colors.danger, fontSize: 16 },
 });
