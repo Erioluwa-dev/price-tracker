@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { calculatePrice, type PriceInput } from "../pricing";
@@ -19,6 +19,9 @@ interface CalculatorFormProps {
   initialDraft: CalculatorDraft;
   /** The Save button is shown only when this is given. */
   onSubmit?: (name: string, input: PriceInput) => void;
+  submitDisabled?: boolean;
+  /** Shown under the Save button, inside the scrolling form. */
+  footer?: ReactNode;
   /** Height of whatever sits above the form, so the keyboard offset is right. */
   keyboardVerticalOffset?: number;
 }
@@ -26,6 +29,8 @@ interface CalculatorFormProps {
 export function CalculatorForm({
   initialDraft,
   onSubmit,
+  submitDisabled,
+  footer,
   keyboardVerticalOffset,
 }: CalculatorFormProps) {
   const [draft, setDraft] = useState(initialDraft);
@@ -203,9 +208,16 @@ export function CalculatorForm({
                 Fix the fields marked above to save.
               </Text>
             ) : null}
-            <Button text="Save" label="Save product" filled onPress={submit} />
+            <Button
+              text="Save"
+              label="Save product"
+              filled
+              disabled={submitDisabled}
+              onPress={submit}
+            />
           </>
         ) : null}
+        {footer}
       </ScrollView>
       <ResultsPanel result={input ? calculatePrice(input) : null} />
     </KeyboardAvoidingView>
