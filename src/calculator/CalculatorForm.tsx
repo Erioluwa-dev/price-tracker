@@ -138,6 +138,15 @@ export function CalculatorForm({
     setLines((current) => ({ ...current, open: false }));
   };
 
+  // The header and price stay bare above a panel, so a press there closes the
+  // panel. Closing the screen instead would lose the draft.
+  const closeTopPanel = (): boolean => {
+    if (amount.open) closeAmount();
+    else if (lines.open) closeLines();
+    else return false;
+    return true;
+  };
+
   const addLine = (label: string) => {
     addedLines.current += 1;
     const line: DraftLine = { id: `new-${addedLines.current}`, label, amount: "" };
@@ -217,7 +226,13 @@ export function CalculatorForm({
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <View className="h-14 flex-row items-center gap-3 px-4">
-        <IconButton icon={X} label="Close" onPress={onClose} />
+        <IconButton
+          icon={X}
+          label="Close"
+          onPress={() => {
+            if (!closeTopPanel()) onClose();
+          }}
+        />
         <Typography
           accessibilityRole="header"
           numberOfLines={1}
@@ -234,6 +249,7 @@ export function CalculatorForm({
           costBlank={draft.costPrice.trim() === ""}
           onPress={() => {
             haptics.tap();
+            if (closeTopPanel()) return;
             Keyboard.dismiss();
             setBreakdown(true);
           }}

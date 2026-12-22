@@ -294,6 +294,36 @@ describe("CalculatorForm", () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["Close", "Cost price: ₦18,000", "Cost price per item (₦)"],
+    ["See how it adds up", "Cost price: ₦18,000", "Cost price per item (₦)"],
+    ["Close", "Logistics: ₦0", "Items in batch: 1"],
+  ])("%s closes the panel opened by %s, not the calculator", async (button, row, inPanel) => {
+    const onClose = jest.fn();
+    await open({ onClose, initialDraft: draftWith({ costPrice: "18,000" }) });
+    await press(row);
+    expect(screen.getByLabelText(inPanel)).toBeOnTheScreen();
+
+    await press(button);
+    expect(screen.queryByLabelText(inPanel)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByText("How it adds up")).toBeNull();
+  });
+
+  it("Close leaves no amount panel behind when one is open over the lines", async () => {
+    const onClose = jest.fn();
+    await open({ onClose });
+    await press("Logistics: ₦0");
+    await press("Logistics line 1 amount: ₦0");
+    await press("Close");
+    expect(screen.queryByLabelText("Logistics line 1 amount")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await press("Logistics: ₦0");
+    expect(screen.getByLabelText("Logistics line 1 name")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Logistics line 1 amount")).toBeNull();
+  });
+
   it("has no Delete button without onDelete, and no second save while busy", async () => {
     const onSubmit = jest.fn();
     await open({
