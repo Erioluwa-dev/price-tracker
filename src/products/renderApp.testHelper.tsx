@@ -7,6 +7,7 @@ import ProductsScreen from "../../app/index";
 import ProductDetailScreen from "../../app/product/[id]";
 import { RepositoryProvider } from "../storage/RepositoryProvider";
 import type { ProductRepository } from "../storage/types";
+import { AppProviders } from "../ui/AppProviders";
 
 // Shows what the calculator was sent, for tests about the screens around it.
 // Tests that use the calculator pass the real screen.
@@ -23,9 +24,11 @@ export function renderApp(
   return renderRouter(
     {
       _layout: () => (
-        <RepositoryProvider repository={repository}>
-          <Stack />
-        </RepositoryProvider>
+        <AppProviders>
+          <RepositoryProvider repository={repository}>
+            <Stack screenOptions={{ headerShown: false }} />
+          </RepositoryProvider>
+        </AppProviders>
       ),
       index: ProductsScreen,
       calculator,

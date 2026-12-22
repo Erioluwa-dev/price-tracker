@@ -1,0 +1,131 @@
+@import "tailwindcss";
+@import "uniwind";
+@import "heroui-native/styles";
+
+/* HeroUI's classes only exist if Tailwind also reads its sources. */
+@source "./node_modules/heroui-native/lib";
+
+/* One family per weight: React Native cannot pick a weight out of a custom font. */
+@theme {
+  --font-normal: "InterTight_400Regular";
+  --font-medium: "InterTight_500Medium";
+  --font-semibold: "InterTight_600SemiBold";
+}
+
+/* The values repeat src/ui/theme.ts; keep the two in step. */
+@layer theme {
+  :root {
+    @variant light {
+      --background: #FFFFFF;
+      --foreground: #0B0B0B;
+      --surface: #F4F4F2;
+      --surface-foreground: #0B0B0B;
+      --surface-secondary: #EAEAE7;
+      --surface-secondary-foreground: #0B0B0B;
+      --surface-tertiary: #EAEAE7;
+      --surface-tertiary-foreground: #0B0B0B;
+      --overlay: #FFFFFF;
+      --overlay-foreground: #0B0B0B;
+      --backdrop: rgba(0, 0, 0, 0.42);
+      --muted: #666662;
+      --default: #EAEAE7;
+      --default-foreground: #0B0B0B;
+      --accent: #0B0B0B;
+      --accent-foreground: #FFFFFF;
+      --segment: #0B0B0B;
+      --segment-foreground: #FFFFFF;
+      --border: #E8E8E5;
+      --separator: #E8E8E5;
+      --focus: #CC9933;
+      --link: #7D5C14;
+      --danger: #B3261E;
+      --danger-foreground: #FFFFFF;
+      --field-background: #F4F4F2;
+      --field-foreground: #0B0B0B;
+      --field-placeholder: #666662;
+      --field-border: #E8E8E5;
+      --background-clear: rgba(255, 255, 255, 0);
+      --background-fade: rgba(255, 255, 255, 0.86);
+      --surface-strong: #EAEAE7;
+      --faint: #A3A39E;
+      --line: #E8E8E5;
+      --line-strong: #DADAD6;
+      --sheet: #FFFFFF;
+      --selected: #0B0B0B;
+      --on-selected: #FFFFFF;
+      --primary: #0B0B0B;
+      --on-primary: #FFFFFF;
+      --gold: #CC9933;
+      --profit: #7D5C14;
+      --track: #DCDCD8;
+      --danger-fill: #B3261E;
+      --on-danger-fill: #FFFFFF;
+    }
+
+    @variant dark {
+      --background: #0B0B0B;
+      --foreground: #F7F7F5;
+      --surface: #181818;
+      --surface-foreground: #F7F7F5;
+      --surface-secondary: #2A2A2A;
+      --surface-secondary-foreground: #F7F7F5;
+      --surface-tertiary: #2A2A2A;
+      --surface-tertiary-foreground: #F7F7F5;
+      --overlay: #1C1C1C;
+      --overlay-foreground: #F7F7F5;
+      --backdrop: rgba(0, 0, 0, 0.68);
+      --muted: #9C9C98;
+      --default: #2A2A2A;
+      --default-foreground: #F7F7F5;
+      --accent: #CC9933;
+      --accent-foreground: #0B0B0B;
+      --segment: #F7F7F5;
+      --segment-foreground: #0B0B0B;
+      --border: #2A2A2A;
+      --separator: #2A2A2A;
+      --focus: #CC9933;
+      --link: #D6A544;
+      --danger: #FF7A6B;
+      --danger-foreground: #0B0B0B;
+      --field-background: #181818;
+      --field-foreground: #F7F7F5;
+      --field-placeholder: #9C9C98;
+      --field-border: #2A2A2A;
+      --background-clear: rgba(11, 11, 11, 0);
+      --background-fade: rgba(11, 11, 11, 0.82);
+      --surface-strong: #2A2A2A;
+      --faint: #6A6A66;
+      --line: #2A2A2A;
+      --line-strong: #3A3A3A;
+      --sheet: #1C1C1C;
+      --selected: #F7F7F5;
+      --on-selected: #0B0B0B;
+      --primary: #CC9933;
+      --on-primary: #0B0B0B;
+      --gold: #CC9933;
+      --profit: #D6A544;
+      --track: #3D3D3B;
+      --danger-fill: #B3261E;
+      --on-danger-fill: #FFFFFF;
+    }
+  }
+}
+
+@theme inline static {
+  --color-background-clear: var(--background-clear);
+  --color-background-fade: var(--background-fade);
+  --color-surface-strong: var(--surface-strong);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-sheet: var(--sheet);
+  --color-selected: var(--selected);
+  --color-on-selected: var(--on-selected);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-gold: var(--gold);
+  --color-profit: var(--profit);
+  --color-track: var(--track);
+  --color-danger-fill: var(--danger-fill);
+  --color-on-danger-fill: var(--on-danger-fill);
+}
