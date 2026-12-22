@@ -44,37 +44,38 @@ Built from [PRD.md](./PRD.md). Each card is one piece of work that a single agen
   - **Accept:** the same test suite passes against both versions; data survives an app restart; updating changes "last updated"
 
 ### Carried into Phase 2 (small, from review)
-- [ ] Rollback failure must not hide the original migration error
-- [ ] Tests for a bad caution tag, a bad cost line, a bad delivery fee, and a migration rollback
-- [ ] Rename the misnamed "non-finite-looking cost" test
+- [x] Rollback failure must not hide the original migration error
+- [x] Tests for a bad caution tag, a bad cost line, a bad delivery fee, and a migration rollback
+- [x] Rename the misnamed "non-finite-looking cost" test
 
 ## Phase 2: Screens
 
 ### Wave 3 (parallel)
-- [ ] **C5: Calculator screen** · Worker (open) · needs: C2, C3
-  - [ ] Input groups: Costs, Logistics, Pricing, Delivery
-  - [ ] Logistics list starting with "Transportation", with quick-add suggestions and custom labels; editable other-costs list
-  - [ ] Toggles for caution (% / ₦) and discount (none / % / ₦); delivery on/off
-  - [ ] Sticky results panel that updates as you type; red break-even warning
+- [x] **C5: Calculator screen** · Worker (open) · needs: C2, C3
+  - [x] Input groups: Costs, Logistics, Pricing, Delivery
+  - [x] Logistics list starting with "Transportation", with quick-add suggestions and custom labels; editable other-costs list
+  - [x] Toggles for caution (% / ₦) and discount (none / % / ₦); delivery on/off
+  - [x] Sticky results panel that updates as you type; red break-even warning
   - **Accept:** a screen test types the worked example and sees the exact results; inline errors appear for invalid input
-- [ ] **C7: Products list** · Worker (fast) · needs: C4
-  - [ ] Name, selling price, discount price, last updated
-  - [ ] Search, empty state with "Price your first product", add button
+- [x] **C7: Products list** · Worker (fast) · needs: C4
+  - [x] Name, selling price, discount price, last updated
+  - [x] Search, empty state with "Price your first product", add button
   - **Accept:** screen tests with the in-memory store cover empty, filled and search results
-- [ ] **C8: Product detail** · Worker (fast) · needs: C2, C4
-  - [ ] Read-only breakdown listing each logistics and other-cost line
-  - [ ] Edit, and Delete with confirmation
+- [x] **C8: Product detail** · Worker (fast) · needs: C2, C4
+  - [x] Read-only breakdown listing each logistics and other-cost line
+  - [x] Edit, and Delete with confirmation
   - **Accept:** screen test shows every line and the correct totals; delete removes the product and returns to the list
 
 ### Wave 4 (parallel)
-- [ ] **C6: Save and edit flow** · Worker (fast) · needs: C4, C5
-  - [ ] Save from the calculator creates a product; editing loads it, saves changes and updates the date; a below-break-even product can still be saved
+- [x] **C6: Save and edit flow** · Worker (fast) · needs: C4, C5
+  - [x] Save from the calculator creates a product; editing loads it, saves changes and updates the date; a below-break-even product can still be saved
   - **Accept:** screen test runs create → list → edit → list with the in-memory store
 - [ ] **C9: Share as image** · Worker (open) · needs: C8
-  - [ ] A customer-facing card: name, selling price, discount price (if any), delivery
-  - [ ] **Never** shows cost price, profit or margin
-  - [ ] Opens the phone's share sheet (WhatsApp and others)
+  - [x] A customer-facing card: name, selling price, discount price (if any), delivery
+  - [x] **Never** shows cost price, profit or margin
+  - [x] Opens the phone's share sheet (WhatsApp and others)
   - **Accept:** a test confirms the card has no cost/profit/margin; the share sheet opens with an image on a real device
+  - [ ] Still to do: try the share sheet on a real phone
 
 ## Phase 3: Finish
 
