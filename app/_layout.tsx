@@ -71,7 +71,7 @@ export default function RootLayout() {
           <Stack.Screen name="index" />
           <Stack.Screen
             name="calculator"
-            options={{ presentation: "modal", gestureEnabled: false }}
+            options={{ presentation: "fullScreenModal", gestureEnabled: false }}
           />
           <Stack.Screen name="product/[id]" />
         </Stack>

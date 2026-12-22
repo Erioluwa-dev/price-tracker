@@ -10,6 +10,7 @@ import {
   RepositoryProvider,
   useProductRepository,
 } from "../src/storage/RepositoryProvider";
+import { AppProviders } from "../src/ui/AppProviders";
 import { testRepository, workedExample } from "../src/products/fixtures.testHelper";
 
 jest.mock("../src/storage/openDeviceDatabase", () => ({
@@ -49,9 +50,11 @@ describe("RepositoryProvider", () => {
     open.mockReturnValue(new Promise(() => undefined));
 
     await render(
-      <RepositoryProvider>
-        <Names />
-      </RepositoryProvider>,
+      <AppProviders>
+        <RepositoryProvider>
+          <Names />
+        </RepositoryProvider>
+      </AppProviders>,
     );
 
     expect(screen.getByLabelText("Loading")).toBeTruthy();
@@ -64,9 +67,11 @@ describe("RepositoryProvider", () => {
       .mockRejectedValueOnce(new Error("locked"))
       .mockResolvedValueOnce(await deviceRepository());
     await render(
-      <RepositoryProvider>
-        <Names />
-      </RepositoryProvider>,
+      <AppProviders>
+        <RepositoryProvider>
+          <Names />
+        </RepositoryProvider>
+      </AppProviders>,
     );
     expect(
       await screen.findByText("Could not open your saved products"),

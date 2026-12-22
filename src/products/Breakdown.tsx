@@ -1,167 +1,145 @@
-import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Separator } from "heroui-native/separator";
+import { Typography } from "heroui-native/text";
+import { StyleSheet, View } from "react-native";
 
 import { formatNaira } from "../money";
-import { calculatePrice, type PriceInput, type PriceLine } from "../pricing";
-import { colors, spacing } from "../ui/theme";
+import { calculatePrice, type PriceInput } from "../pricing";
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.title}>
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
+type Look = "plain" | "strong" | "profit" | "loss";
+
+const looks: Record<Look, { label: string; value: string }> = {
+  plain: { label: "font-normal text-muted", value: "font-normal text-foreground" },
+  strong: {
+    label: "font-semibold text-foreground",
+    value: "font-semibold text-foreground",
+  },
+  profit: { label: "font-semibold text-profit", value: "font-semibold text-profit" },
+  loss: { label: "font-semibold text-danger", value: "font-semibold text-danger" },
+};
+
+interface LineProps {
+  label: string;
+  value: string;
+  /** What is written on the left, when it says more or less than `label`. */
+  shown?: string;
+  /** What `shown` and `sub` add to `label`, for screen readers. */
+  detail?: string;
+  sub?: string;
+  look?: Look;
 }
 
 // Grouped so a screen reader says the name and the value together.
-function Line({ label, value }: { label: string; value: string }) {
+function Line({
+  label,
+  value,
+  shown = label,
+  detail,
+  sub,
+  look = "plain",
+}: LineProps) {
   return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.line}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
+    <View
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
+      accessibilityValue={detail === undefined ? undefined : { text: detail }}
+      className="py-[11px]"
+    >
+      <View className="flex-row justify-between gap-4">
+        <Typography className={`shrink text-[17px] ${looks[look].label}`}>
+          {shown}
+        </Typography>
+        <Typography
+          className={`text-[17px] ${looks[look].value}`}
+          style={styles.figures}
+        >
+          {value}
+        </Typography>
+      </View>
+      {sub === undefined ? null : (
+        <Typography className="pt-1 text-[15px] leading-[21px] font-normal text-muted">
+          {sub}
+        </Typography>
+      )}
     </View>
   );
 }
 
-const Note = ({ text }: { text: string }) => (
-  <Text style={styles.note}>{text}</Text>
-);
+const Rule = () => <Separator className="my-[5px] bg-line" />;
 
-const formatMargin = (margin: number) => `${(margin * 100).toFixed(1)}%`;
-
-function PriceLines({ name, line }: { name: string; line: PriceLine }) {
-  return (
-    <>
-      <Line label={`${name} price`} value={formatNaira(line.priceKobo)} />
-      <Line label={`${name} profit`} value={formatNaira(line.profitKobo)} />
-      <Line label={`${name} margin`} value={formatMargin(line.margin)} />
-    </>
-  );
-}
-
-export function Breakdown({ input }: { input: PriceInput }) {
+/** How one price is made up: costs, what the seller keeps, what is paid. */
+export function Breakdown({
+  input,
+  price,
+}: {
+  input: PriceInput;
+  price: "discount" | "full";
+}) {
   const result = calculatePrice(input);
-  const { caution, discount } = input;
-  const { recommended, discounted } = result;
+  const line =
+    price === "discount" && result.discounted
+      ? result.discounted
+      : result.recommended;
+  const { caution, deliveryFeeKobo } = input;
+  const loses = line.profitKobo < 0;
+  const margin = `${(line.margin * 100).toFixed(1)}% margin`;
+  const percent =
+    caution.type === "percent" ? `${caution.percent}%` : undefined;
+  const logistics = `${input.logistics
+    .map((cost) => `${cost.label} ${formatNaira(cost.amountKobo)}`)
+    .join(" + ")}, shared by ${input.batchQuantity}`;
 
   return (
-    <>
-      <Section title="Cost">
-        <Line label="Cost price" value={formatNaira(input.costPriceKobo)} />
-      </Section>
-
-      <Section title="Logistics">
-        {input.logistics.length === 0 && <Note text="No logistics costs" />}
-        {input.logistics.map((cost, index) => (
-          <Line
-            key={index}
-            label={cost.label}
-            value={formatNaira(cost.amountKobo)}
-          />
-        ))}
-        <Line
-          label="Logistics total"
-          value={formatNaira(result.logisticsTotalKobo)}
-        />
-        <Line label="Items in batch" value={String(input.batchQuantity)} />
+    <View>
+      <Line label="Cost price" value={formatNaira(input.costPriceKobo)} />
+      {result.logisticsTotalKobo > 0 && (
         <Line
           label="Logistics per item"
+          shown="Logistics"
           value={formatNaira(result.logisticsPerItemKobo)}
+          sub={logistics}
+          detail={logistics}
         />
-      </Section>
-
-      <Section title="Other costs">
-        {input.otherCosts.length === 0 && <Note text="No other costs" />}
-        {input.otherCosts.map((cost, index) => (
-          <Line
-            key={index}
-            label={cost.label}
-            value={formatNaira(cost.amountKobo)}
-          />
-        ))}
-      </Section>
-
-      <Section title="Pricing">
+      )}
+      {input.otherCosts.map((cost, index) => (
         <Line
-          label={
-            caution.type === "percent"
-              ? `Caution (${caution.percent}% of cost)`
-              : "Caution (fixed amount)"
-          }
-          value={formatNaira(result.cautionKobo)}
+          key={index}
+          label={cost.label}
+          value={formatNaira(cost.amountKobo)}
         />
-        <Line label="Base cost" value={formatNaira(result.baseCostKobo)} />
-        <Line label="Markup" value={`${input.markupPercent}%`} />
-        <PriceLines name="Recommended" line={recommended} />
-      </Section>
-
-      <Section title="Discount">
-        {discount.type === "none" || !discounted ? (
-          <Note text="No discount" />
-        ) : (
-          <>
-            <Line
-              label="Discount"
-              value={
-                discount.type === "percent"
-                  ? `${discount.percent}% off`
-                  : `${formatNaira(discount.amountKobo)} off`
-              }
-            />
-            <PriceLines name="Discount" line={discounted} />
-            {discounted.belowBreakEven && (
-              <Text accessibilityRole="alert" style={styles.warning}>
-                {`Below break-even: you lose ${formatNaira(discounted.lossPerItemKobo)} per item`}
-              </Text>
-            )}
-          </>
-        )}
-      </Section>
-
-      <Section title="Delivery and customer total">
-        {input.deliveryFeeKobo === null ? (
-          <Note text="No delivery" />
-        ) : (
+      ))}
+      <Line
+        label="Caution"
+        shown={percent === undefined ? "Caution" : `Caution, ${percent}`}
+        detail={percent}
+        value={formatNaira(result.cautionKobo)}
+      />
+      <Rule />
+      <Line
+        label="Base cost"
+        value={formatNaira(result.baseCostKobo)}
+        look="strong"
+      />
+      <Line
+        label={loses ? "Your loss" : "Your profit"}
+        shown={loses ? "Your loss" : `Your profit, ${margin}`}
+        detail={loses ? undefined : margin}
+        value={formatNaira(line.profitKobo)}
+        look={loses ? "loss" : "profit"}
+      />
+      <Rule />
+      <Line label="Price" value={formatNaira(line.priceKobo)} look="strong" />
+      {deliveryFeeKobo !== null && (
+        <>
+          <Line label="Delivery" value={formatNaira(deliveryFeeKobo)} />
           <Line
-            label="Delivery fee"
-            value={formatNaira(input.deliveryFeeKobo)}
+            label="Customer pays"
+            value={formatNaira(line.customerTotalKobo)}
+            look="strong"
           />
-        )}
-        <Line
-          label="Recommended customer total"
-          value={formatNaira(recommended.customerTotalKobo)}
-        />
-        {discounted && (
-          <Line
-            label="Discounted customer total"
-            value={formatNaira(discounted.customerTotalKobo)}
-          />
-        )}
-      </Section>
-    </>
+        </>
+      )}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  section: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: spacing.sm,
-    backgroundColor: colors.surface,
-  },
-  title: { color: colors.text, fontSize: 16, fontWeight: "700" },
-  line: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: spacing.md,
-  },
-  label: { flexShrink: 1, color: colors.muted, fontSize: 16 },
-  value: { color: colors.text, fontSize: 16 },
-  note: { color: colors.muted, fontSize: 16 },
-  warning: { color: colors.danger, fontSize: 16, fontWeight: "700" },
-});
+const styles = StyleSheet.create({ figures: { fontVariant: ["tabular-nums"] } });
