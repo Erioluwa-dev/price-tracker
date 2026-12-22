@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { act, fireEvent, screen } from "expo-router/testing-library";
-import { Alert } from "react-native";
 
 import CalculatorScreen from "../app/calculator";
 import { testRepository, workedExample } from "../src/products/fixtures.testHelper";
@@ -12,12 +11,10 @@ const openProduct = async (name: string) =>
   fireEvent.press(await screen.findByText(name));
 const goBack = () => act(async () => router.back());
 
-const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
-
-async function confirmDeletion() {
-  const button = alert.mock.lastCall?.[2]?.find((b) => b.text === "Delete");
-  expect(button).toBeDefined();
-  await act(async () => button?.onPress?.());
+// The editor's own button and the panel's confirm share a label; the panel's is last.
+async function confirmDelete() {
+  const buttons = screen.getAllByLabelText("Delete product");
+  await fireEvent.press(buttons[buttons.length - 1]);
 }
 
 async function seeded() {
@@ -56,8 +53,6 @@ function holdWrite(
   return () => act(async () => release());
 }
 
-beforeEach(() => alert.mockClear());
-
 describe("Leaving while a write is still running", () => {
   it("stays on the product when a save from the calculator finishes", async () => {
     const store = await seeded();
@@ -70,14 +65,28 @@ describe("Leaving while a write is still running", () => {
       await screen.findByLabelText("Product name"),
       "White Rice",
     );
-    await press("Save product");
+    await press("Save changes");
     expect(update).toHaveBeenCalledTimes(1);
 
     await goBack();
     await release();
+    await act(async () => jest.runOnlyPendingTimers());
 
     expect(screen).toHavePathname("/product/id-1");
     expect((await store.repository.get("id-1"))?.name).toBe("White Rice");
+  });
+
+  it("stays on the product when left while the tick shows", async () => {
+    const store = await seeded();
+    await renderApp(store.repository, "/", CalculatorScreen);
+    await openProduct("Basmati Rice");
+    await press("Edit");
+    await press("Save changes");
+
+    await goBack();
+    await act(async () => jest.advanceTimersByTime(1000));
+
+    expect(screen).toHavePathname("/product/id-1");
   });
 
   it("stays on the product when a delete from the calculator finishes", async () => {
@@ -86,9 +95,9 @@ describe("Leaving while a write is still running", () => {
     await renderApp(store.repository, "/", CalculatorScreen);
     await openProduct("Basmati Rice");
     await press("Edit");
-    await screen.findByLabelText("Save product");
-    await press("Delete");
-    await confirmDeletion();
+    await screen.findByLabelText("Save changes");
+    await press("Delete product");
+    await confirmDelete();
 
     await goBack();
     await release();
@@ -103,7 +112,7 @@ describe("Leaving while a write is still running", () => {
     await renderApp(store.repository);
     await openProduct("Basmati Rice");
     await press("Delete");
-    await confirmDeletion();
+    await press("Delete product");
 
     // Back alone lands on the list, where a stray dismiss would not show.
     await goBack();

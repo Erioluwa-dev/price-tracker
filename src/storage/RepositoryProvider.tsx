@@ -1,3 +1,4 @@
+import { Spinner } from "heroui-native/spinner";
 import {
   createContext,
   useContext,
@@ -5,15 +6,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { View } from "react-native";
 
-import { colors, minTouchTarget, spacing } from "../ui/theme";
+import { Button } from "../ui/Button";
+import { Message } from "../ui/Message";
+import { useTheme } from "../ui/theme";
 import { openDeviceProductRepository } from "./openDeviceDatabase";
 import type { ProductRepository } from "./types";
 
@@ -37,6 +34,7 @@ export function RepositoryProvider({
   repository,
   children,
 }: RepositoryProviderProps) {
+  const theme = useTheme();
   const [opened, setOpened] = useState<ProductRepository | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -67,53 +65,27 @@ export function RepositoryProvider({
     );
   }
 
-  return (
-    <View style={styles.screen}>
-      {failed ? (
-        <>
-          <Text accessibilityRole="alert" style={styles.message}>
-            Could not open your saved products
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Retry"
-            style={styles.button}
+  if (failed) {
+    return (
+      <View accessibilityRole="alert" className="flex-1 bg-background">
+        <Message title="Could not open your saved products">
+          <Button
+            label="Retry"
             onPress={() => {
               setFailed(false);
               setAttempt((n) => n + 1);
             }}
-          >
-            <Text style={styles.buttonText}>Retry</Text>
-          </Pressable>
-        </>
-      ) : (
-        <ActivityIndicator
-          accessible
-          accessibilityLabel="Loading"
-          color={colors.primary}
-        />
-      )}
+          />
+        </Message>
+      </View>
+    );
+  }
+
+  return (
+    <View className="flex-1 items-center justify-center bg-background">
+      <View accessible accessibilityLabel="Loading">
+        <Spinner color={theme.primary} />
+      </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.background,
-  },
-  message: { color: colors.text, textAlign: "center" },
-  button: {
-    minHeight: minTouchTarget,
-    minWidth: minTouchTarget,
-    justifyContent: "center",
-    paddingHorizontal: spacing.lg,
-    borderRadius: spacing.sm,
-    backgroundColor: colors.primary,
-  },
-  buttonText: { color: colors.onPrimary, fontWeight: "600" },
-});

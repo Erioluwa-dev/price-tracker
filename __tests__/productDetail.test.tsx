@@ -1,5 +1,4 @@
 import { act, fireEvent, screen } from "expo-router/testing-library";
-import { Alert } from "react-native";
 
 import { testRepository, workedExample } from "../src/products/fixtures.testHelper";
 import { renderApp } from "../src/products/renderApp.testHelper";
@@ -16,15 +15,24 @@ const goBack = async () => {
   await act(() => router.back());
 };
 
-const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+const press = async (label: string) =>
+  fireEvent.press(await screen.findByLabelText(label));
 
-async function answerConfirmation(choice: "Cancel" | "Delete") {
-  const button = alert.mock.lastCall?.[2]?.find((b) => b.text === choice);
-  expect(button).toBeDefined();
-  await act(async () => button?.onPress?.());
+/** Keeps the next delete from finishing until the returned function is called. */
+function holdDelete({ repository }: ReturnType<typeof testRepository>) {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const remove = repository.delete.bind(repository);
+  const spy = jest
+    .spyOn(repository, "delete")
+    .mockImplementationOnce(async (id) => {
+      await gate;
+      return remove(id);
+    });
+  return { spy, release: () => act(async () => release()) };
 }
-
-beforeEach(() => alert.mockClear());
 
 describe("Product detail", () => {
   it("shows every line and the totals of the worked example", async () => {
@@ -33,32 +41,43 @@ describe("Product detail", () => {
     await screen.findByText("Basmati Rice");
 
     for (const line of [
+      "₦14,650",
       "Cost price: ₦10,000",
-      "Transportation: ₦2,000",
-      "Loading: ₦1,000",
-      "Logistics total: ₦3,000",
-      "Items in batch: 2",
       "Logistics per item: ₦1,500",
       "Packaging: ₦500",
-      "Caution (5% of cost): ₦500",
+      "Caution: ₦500",
       "Base cost: ₦12,500",
-      "Markup: 30%",
-      "Recommended price: ₦16,250",
-      "Recommended profit: ₦3,750",
-      "Recommended margin: 23.1%",
-      "Discount: 10% off",
-      "Discount price: ₦14,650",
-      "Discount profit: ₦2,150",
-      "Discount margin: 14.7%",
-      "Delivery fee: ₦2,000",
-      "Recommended customer total: ₦18,250",
-      "Discounted customer total: ₦16,650",
+      "Your profit: ₦2,150",
+      "Price: ₦14,650",
+      "Delivery: ₦2,000",
+      "Customer pays: ₦16,650",
     ]) {
-      // The share card repeats the discount price line.
-      const shown = line.startsWith("Discount price:") ? 2 : 1;
-      expect(screen.getAllByLabelText(line)).toHaveLength(shown);
+      expect(screen.getByLabelText(line)).toBeTruthy();
     }
-    expect(screen.queryByText(/Below break-even/)).toBeNull();
+    expect(
+      screen.getByText("Transportation ₦2,000 + Loading ₦1,000, shared by 2"),
+    ).toBeTruthy();
+    expect(screen.getByText("Your profit, 14.7% margin")).toBeTruthy();
+    expect(screen.getByText("You make ₦2,150 on each one")).toBeTruthy();
+    expect(screen.getByText("Updated 1 Dec 2026")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("switches the price, the line and the breakdown to the full price", async () => {
+    const { repository } = await seeded();
+    await renderApp(repository, "/product/id-1");
+    expect(
+      await screen.findByLabelText("Which price: 10% off"),
+    ).toBeSelected();
+
+    await press("Which price: Full price");
+
+    expect(screen.getByLabelText("Which price: Full price")).toBeSelected();
+    expect(screen.getByLabelText("₦16,250")).toBeTruthy();
+    expect(screen.getByText("You make ₦3,750 on each one")).toBeTruthy();
+    expect(screen.getByLabelText("Price: ₦16,250")).toBeTruthy();
+    expect(screen.getByLabelText("Customer pays: ₦18,250")).toBeTruthy();
+    expect(screen.getByText("Your profit, 23.1% margin")).toBeTruthy();
   });
 
   it("leaves out what the product does not have", async () => {
@@ -73,13 +92,11 @@ describe("Product detail", () => {
     await renderApp(repository, "/product/id-1");
     await screen.findByText("Basmati Rice");
 
-    expect(screen.getByLabelText("Caution (fixed amount): ₦700")).toBeTruthy();
-    expect(screen.getByText("No logistics costs")).toBeTruthy();
-    expect(screen.getByText("No other costs")).toBeTruthy();
-    expect(screen.getByText("No discount")).toBeTruthy();
-    expect(screen.getByText("No delivery")).toBeTruthy();
-    expect(screen.queryByText("Discount price")).toBeNull();
-    expect(screen.queryByText("Discounted customer total")).toBeNull();
+    expect(screen.getByLabelText("Caution: ₦700")).toBeTruthy();
+    expect(screen.queryByLabelText(/^Which price/)).toBeNull();
+    expect(screen.queryByLabelText(/^Logistics/)).toBeNull();
+    expect(screen.queryByLabelText(/^Delivery/)).toBeNull();
+    expect(screen.queryByLabelText(/^Customer pays/)).toBeNull();
   });
 
   it("warns when the discount price is below break-even", async () => {
@@ -89,11 +106,37 @@ describe("Product detail", () => {
     });
     await renderApp(repository, "/product/id-1");
 
-    expect(
-      await screen.findByText("Below break-even: you lose ₦1,250 per item"),
-    ).toBeTruthy();
-    expect(screen.getByLabelText("Discount: ₦5,000 off")).toBeTruthy();
-    expect(screen.getByLabelText("Discount profit: -₦1,250")).toBeTruthy();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You lose ₦1,250 on each one",
+    );
+    expect(screen.getByLabelText("Which price: ₦5,000 off")).toBeTruthy();
+    expect(screen.getByLabelText("Your loss: -₦1,250")).toBeTruthy();
+
+    await press("Which price: Full price");
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("goes back to the list from a product opened by link", async () => {
+    const { repository } = await seeded();
+    await renderApp(repository, "/product/id-1");
+
+    await press("Back");
+
+    expect(screen).toHavePathname("/");
+  });
+
+  it("opens the share panel from Share price and closes it again", async () => {
+    const { repository } = await seeded();
+    await renderApp(repository, "/product/id-1");
+    await screen.findByText("Basmati Rice");
+    expect(screen.queryByTestId("share-card")).toBeNull();
+
+    await press("Share price");
+    expect(screen.getByTestId("share-card")).toBeTruthy();
+
+    await press("Close panel");
+    expect(screen.queryByTestId("share-card")).toBeNull();
   });
 
   it("opens the calculator for this product from Edit", async () => {
@@ -121,10 +164,11 @@ describe("Product detail", () => {
     const { repository } = await seeded();
     await renderApp(repository, "/product/id-1");
 
-    await fireEvent.press(await screen.findByLabelText("Delete"));
-    expect(alert).toHaveBeenCalledTimes(1);
-    await answerConfirmation("Cancel");
+    await press("Delete");
+    expect(screen.getByText("Delete Basmati Rice?")).toBeTruthy();
+    await press("Keep");
 
+    expect(screen.queryByText("Delete Basmati Rice?")).toBeNull();
     expect(await repository.get("id-1")).not.toBeNull();
     expect(screen.getByText("Basmati Rice")).toBeTruthy();
   });
@@ -133,12 +177,12 @@ describe("Product detail", () => {
     const { repository } = await seeded();
     await renderApp(repository);
     await fireEvent.press(await screen.findByText("Basmati Rice"));
-    await fireEvent.press(await screen.findByLabelText("Delete"));
+    await press("Delete");
 
-    await answerConfirmation("Delete");
+    await press("Delete product");
 
     expect(
-      await screen.findByLabelText("Price your first product"),
+      await screen.findByText("Price your first product"),
     ).toBeTruthy();
     expect(screen).toHavePathname("/");
     expect(await repository.get("id-1")).toBeNull();
@@ -147,32 +191,75 @@ describe("Product detail", () => {
   it("returns to the list after deleting a product opened by link", async () => {
     const { repository } = await seeded();
     await renderApp(repository, "/product/id-1");
-    await fireEvent.press(await screen.findByLabelText("Delete"));
+    await press("Delete");
 
-    await answerConfirmation("Delete");
+    await press("Delete product");
 
     expect(
-      await screen.findByLabelText("Price your first product"),
+      await screen.findByText("Price your first product"),
     ).toBeTruthy();
     expect(screen).toHavePathname("/");
   });
 
-  it("shows an error and stays when deleting fails", async () => {
+  it("holds the panel open and deletes once while the delete runs", async () => {
+    const store = await seeded();
+    const { spy, release } = holdDelete(store);
+    await renderApp(store.repository, "/product/id-1");
+    await press("Delete");
+
+    await press("Delete product");
+    await press("Delete product");
+    await press("Close panel");
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Delete product")).toBeDisabled();
+    expect(screen.getByLabelText("Keep")).toBeDisabled();
+    expect(screen.getByLabelText("Edit")).toBeDisabled();
+    expect(screen.getByLabelText("Delete")).toBeDisabled();
+    await release();
+    expect(screen).toHavePathname("/");
+  });
+
+  it("stays on the next product when a delete finishes after leaving", async () => {
+    const store = await seeded();
+    await store.repository.create("Brown Beans", workedExample);
+    const { release } = holdDelete(store);
+    await renderApp(store.repository);
+    await fireEvent.press(await screen.findByText("Basmati Rice"));
+    await press("Delete");
+    await press("Delete product");
+
+    // Back alone lands on the list, where a stray dismiss would not show.
+    await goBack();
+    await fireEvent.press(await screen.findByText("Brown Beans"));
+    await release();
+
+    expect(screen).toHavePathname("/product/id-2");
+    expect(await store.repository.get("id-1")).toBeNull();
+  });
+
+  it("shows an error in the panel and stays when deleting fails", async () => {
     const { repository } = await seeded();
     jest
       .spyOn(repository, "delete")
       .mockRejectedValueOnce(new Error("disk error"));
     const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     await renderApp(repository, "/product/id-1");
-    await fireEvent.press(await screen.findByLabelText("Delete"));
+    await press("Delete");
 
-    await answerConfirmation("Delete");
+    await press("Delete product");
 
     expect(
       await screen.findByText("Could not delete this product. Try again."),
     ).toBeTruthy();
     expect(screen).toHavePathname("/product/id-1");
+    expect(screen.getByLabelText("Delete product")).toBeEnabled();
     expect(screen.getByLabelText("Delete")).toBeEnabled();
+
+    await press("Delete product");
+
+    expect(screen).toHavePathname("/");
+    expect(await repository.get("id-1")).toBeNull();
     warn.mockRestore();
   });
 
@@ -182,7 +269,7 @@ describe("Product detail", () => {
     expect(await screen.findByText("Product not found")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Back to products"));
     expect(
-      await screen.findByLabelText("Price your first product"),
+      await screen.findByText("Price your first product"),
     ).toBeTruthy();
   });
 

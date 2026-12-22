@@ -57,8 +57,8 @@ describe("Share card", () => {
     await renderCard({ ...workedExample, discount: { type: "none" } });
 
     expect(screen.getByLabelText("Price: ₦16,250")).toBeTruthy();
-    expect(screen.queryByText("Usual price")).toBeNull();
-    expect(screen.queryByText("Discount price")).toBeNull();
+    expect(screen.queryByText(/Usual price/)).toBeNull();
+    expect(screen.queryByLabelText(/^Discount price/)).toBeNull();
     expect(screen.queryByText("₦14,650")).toBeNull();
   });
 
@@ -70,7 +70,8 @@ describe("Share card", () => {
     });
 
     expect(screen.getByLabelText("Price: ₦16,250")).toBeTruthy();
-    expect(screen.queryByText("Discount price")).toBeNull();
+    expect(screen.queryByLabelText(/^Discount price/)).toBeNull();
+    expect(screen.queryByText(/Usual price/)).toBeNull();
   });
 
   it("shows nothing about delivery when delivery is off", async () => {

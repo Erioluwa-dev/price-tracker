@@ -30,16 +30,28 @@ async function openProduct() {
   const { repository } = testRepository();
   await repository.create("Basmati Rice", workedExample);
   await renderApp(repository, "/product/id-1");
-  return screen.findByLabelText("Share as image");
+  await fireEvent.press(await screen.findByLabelText("Share price"));
+  return screen.getByLabelText("Share image");
 }
 
 describe("Share as image", () => {
-  it("previews the card on the detail screen", async () => {
+  it("previews the card in the share panel", async () => {
     await openProduct();
 
     const card = screen.getByTestId("share-card");
     expect(within(card).getByLabelText("Discount price: ₦14,650")).toBeTruthy();
     expect(card.props.collapsable).toBe(false);
+  });
+
+  it("forgets a failure when the panel is closed", async () => {
+    available.mockResolvedValue(false);
+    await fireEvent.press(await openProduct());
+    await screen.findByRole("alert");
+
+    await fireEvent.press(screen.getByLabelText("Close panel"));
+    await fireEvent.press(screen.getByLabelText("Share price"));
+
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("shares the captured PNG", async () => {
@@ -54,7 +66,7 @@ describe("Share as image", () => {
       UTI: "public.png",
     });
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByLabelText("Share as image")).toBeEnabled();
+    expect(screen.getByLabelText("Share image")).toBeEnabled();
   });
 
   it("says when sharing is not available", async () => {
@@ -67,7 +79,7 @@ describe("Share as image", () => {
     ).toBeTruthy();
     expect(capture).not.toHaveBeenCalled();
     expect(share).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Share as image")).toBeEnabled();
+    expect(screen.getByLabelText("Share image")).toBeEnabled();
   });
 
   it("recovers from a failed capture on the next try", async () => {
@@ -80,7 +92,7 @@ describe("Share as image", () => {
     expect(share).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByLabelText("Share as image"));
+    await fireEvent.press(screen.getByLabelText("Share image"));
     expect(share).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(FAILED)).toBeNull();
   });
@@ -98,10 +110,10 @@ describe("Share as image", () => {
     await fireEvent.press(button);
 
     expect(share).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText("Share as image")).toBeDisabled();
+    expect(screen.getByLabelText("Share image")).toBeDisabled();
 
     await act(async () => close());
-    expect(screen.getByLabelText("Share as image")).toBeEnabled();
+    expect(screen.getByLabelText("Share image")).toBeEnabled();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
