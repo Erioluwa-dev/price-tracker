@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-const config = { devInfo: { stylingPrinciples: false } };
+// The app shows no toasts, and their layer breaks under Jest's fake timers.
+const config = { devInfo: { stylingPrinciples: false }, toast: "disabled" as const };
 
 /** What HeroUI and the sheets need around them, in the app and in tests. */
 export function AppProviders({ children }: { children: ReactNode }) {

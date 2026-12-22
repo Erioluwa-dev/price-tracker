@@ -6,7 +6,17 @@ const { Pressable, ScrollView, TextInput, View, FlatList } =
 
 const Dismiss = React.createContext(() => {});
 
-function BottomSheetModal({ ref, children, backdropComponent, onDismiss }) {
+// Open panels, lowest first. As in the library, one that opens without
+// stackBehavior="push" takes the place of the panel under it.
+const stack = [];
+
+function BottomSheetModal({
+  ref,
+  children,
+  backdropComponent,
+  onDismiss,
+  stackBehavior = "switch",
+}) {
   const [open, setOpen] = React.useState(false);
   const isOpen = React.useRef(false);
   const onDismissRef = React.useRef(onDismiss);
@@ -17,14 +27,27 @@ function BottomSheetModal({ ref, children, backdropComponent, onDismiss }) {
   const dismiss = React.useCallback(() => {
     if (!isOpen.current) return;
     isOpen.current = false;
+    stack.splice(stack.indexOf(dismissRef.current), 1);
     setOpen(false);
     onDismissRef.current?.();
   }, []);
+  const dismissRef = React.useRef(dismiss);
+  // Unmounting closes without onDismiss.
+  React.useEffect(
+    () => () => {
+      const at = stack.indexOf(dismissRef.current);
+      if (at !== -1) stack.splice(at, 1);
+    },
+    [],
+  );
 
   React.useImperativeHandle(
     ref,
     () => ({
       present() {
+        if (isOpen.current) return;
+        if (stackBehavior !== "push") stack.at(-1)?.();
+        stack.push(dismiss);
         isOpen.current = true;
         setOpen(true);
       },
@@ -36,7 +59,7 @@ function BottomSheetModal({ ref, children, backdropComponent, onDismiss }) {
       snapToIndex() {},
       snapToPosition() {},
     }),
-    [dismiss],
+    [dismiss, stackBehavior],
   );
 
   if (!open) return null;

@@ -87,6 +87,9 @@ export function Sheet({ visible, onClose, title, note, clearTop = 0, children }:
       onDismiss={dismissed}
       // The default makes the whole panel one element, hiding its controls from screen readers.
       accessible={false}
+      // The default minimises a panel when another opens on top, which reads as a
+      // dismissal here and closes both.
+      stackBehavior="push"
       detached
       bottomInset={bottomInset}
       style={{ marginHorizontal: gap }}
