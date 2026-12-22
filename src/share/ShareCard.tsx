@@ -59,7 +59,7 @@ export function ShareCard({
             emphasis="struck"
           />
           <Price
-            label="You pay"
+            label="Discount price"
             value={formatNaira(discountPriceKobo)}
             emphasis="pay"
           />

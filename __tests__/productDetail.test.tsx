@@ -54,7 +54,9 @@ describe("Product detail", () => {
       "Recommended customer total: ₦18,250",
       "Discounted customer total: ₦16,650",
     ]) {
-      expect(screen.getByLabelText(line)).toBeTruthy();
+      // The share card repeats the discount price line.
+      const shown = line.startsWith("Discount price:") ? 2 : 1;
+      expect(screen.getAllByLabelText(line)).toHaveLength(shown);
     }
     expect(screen.queryByText(/Below break-even/)).toBeNull();
   });
