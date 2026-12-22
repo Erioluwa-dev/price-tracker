@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "expo-router/testing-library";
+import { act, fireEvent, screen, within } from "expo-router/testing-library";
 import * as Sharing from "expo-sharing";
 import { captureRef } from "react-native-view-shot";
 
@@ -37,8 +37,9 @@ describe("Share as image", () => {
   it("previews the card on the detail screen", async () => {
     await openProduct();
 
-    expect(screen.getByLabelText("You pay: ₦14,650")).toBeTruthy();
-    expect(screen.getByTestId("share-card").props.collapsable).toBe(false);
+    const card = screen.getByTestId("share-card");
+    expect(within(card).getByLabelText("Discount price: ₦14,650")).toBeTruthy();
+    expect(card.props.collapsable).toBe(false);
   });
 
   it("shares the captured PNG", async () => {

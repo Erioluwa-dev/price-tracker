@@ -40,7 +40,7 @@ describe("Share card", () => {
     await renderCard(workedExample);
 
     expect(screen.getByLabelText("Usual price: ₦16,250")).toBeTruthy();
-    expect(screen.getByLabelText("You pay: ₦14,650")).toBeTruthy();
+    expect(screen.getByLabelText("Discount price: ₦14,650")).toBeTruthy();
   });
 
   it("shows no loss warning below break-even", async () => {
@@ -49,7 +49,7 @@ describe("Share card", () => {
       discount: { type: "fixed", amountKobo: 500_000 },
     });
 
-    expect(screen.getByLabelText("You pay: ₦11,250")).toBeTruthy();
+    expect(screen.getByLabelText("Discount price: ₦11,250")).toBeTruthy();
     expect(renderedOutput().toLowerCase()).not.toMatch(/lose|loss|break-even/);
   });
 
@@ -58,7 +58,7 @@ describe("Share card", () => {
 
     expect(screen.getByLabelText("Price: ₦16,250")).toBeTruthy();
     expect(screen.queryByText("Usual price")).toBeNull();
-    expect(screen.queryByText("You pay")).toBeNull();
+    expect(screen.queryByText("Discount price")).toBeNull();
     expect(screen.queryByText("₦14,650")).toBeNull();
   });
 
@@ -70,7 +70,7 @@ describe("Share card", () => {
     });
 
     expect(screen.getByLabelText("Price: ₦16,250")).toBeTruthy();
-    expect(screen.queryByText("You pay")).toBeNull();
+    expect(screen.queryByText("Discount price")).toBeNull();
   });
 
   it("shows nothing about delivery when delivery is off", async () => {

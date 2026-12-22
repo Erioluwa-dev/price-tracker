@@ -1,11 +1,12 @@
-import { Stack, useRouter } from "expo-router";
+import { Stack, useNavigation, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { PriceInput } from "../pricing";
 import { Button } from "../products/Button";
+import { confirmProductDelete } from "../products/confirmProductDelete";
 import { Message } from "../products/Message";
 import { useProductRepository } from "../storage/RepositoryProvider";
 import { ProductNotFoundError, type Product } from "../storage/types";
@@ -104,6 +105,7 @@ const FAILURE_TEXT: Record<Failure, string> = {
 function Editor({ product }: { product?: Product }) {
   const repository = useProductRepository();
   const router = useRouter();
+  const navigation = useNavigation();
   const headerHeight = useHeaderHeight();
   // A ref, because a second tap can arrive before the buttons re-render.
   const busyRef = useRef(false);
@@ -118,7 +120,8 @@ function Editor({ product }: { product?: Product }) {
     setFailure(null);
     try {
       await action();
-      router.dismissTo("/");
+      // The seller may have left while the write ran.
+      if (navigation.isFocused()) router.dismissTo("/");
     } catch (error) {
       console.warn(`Could not ${failed} the product`, error);
       setFailure(error instanceof ProductNotFoundError ? "gone" : failed);
@@ -134,20 +137,6 @@ function Editor({ product }: { product?: Product }) {
           ? repository.update(product.id, name, input)
           : repository.create(name, input),
       "save",
-    );
-
-  const confirmDelete = ({ id, name }: Product) =>
-    Alert.alert(
-      "Delete product?",
-      `“${name}” will be removed from this phone. This cannot be undone.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => void write(() => repository.delete(id), "delete"),
-        },
-      ],
     );
 
   let footer: ReactNode = null;
@@ -167,7 +156,11 @@ function Editor({ product }: { product?: Product }) {
             label="Delete"
             variant="danger"
             disabled={busy}
-            onPress={() => confirmDelete(product)}
+            onPress={() =>
+              confirmProductDelete(product.name, () =>
+                void write(() => repository.delete(product.id), "delete"),
+              )
+            }
           />
         ) : null}
       </>
