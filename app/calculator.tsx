@@ -1,9 +1,8 @@
-import { Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 
-export default function CalculatorScreen() {
-  return (
-    <View>
-      <Text>Calculator</Text>
-    </View>
-  );
+import { CalculatorScreen } from '../src/calculator/CalculatorScreen';
+
+export default function CalculatorRoute() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  return <CalculatorScreen key={id} id={id} />;
 }

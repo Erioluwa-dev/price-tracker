@@ -5,7 +5,10 @@ import { join } from "node:path";
 import type { PriceInput } from "../pricing/types";
 import { InMemoryProductRepository } from "./inMemoryProductRepository";
 import { openNodeDatabase, type TestDatabase } from "./nodeSqlite.testHelper";
-import { SqliteProductRepository } from "./sqliteProductRepository";
+import {
+  SqliteProductRepository,
+  type SqlDatabase,
+} from "./sqliteProductRepository";
 import { ProductNotFoundError, type ProductRepository } from "./types";
 
 const input: PriceInput = {
@@ -190,9 +193,18 @@ describe("SqliteProductRepository specifics", () => {
       JSON.stringify({ ...input, discount: { type: "bogus" } }),
     ],
     [
-      "non-finite-looking cost",
+      "cost stored as a string",
       JSON.stringify({ ...input, costPriceKobo: "100" }),
     ],
+    [
+      "wrong caution tag",
+      JSON.stringify({ ...input, caution: { type: "bogus", percent: 5 } }),
+    ],
+    [
+      "bad cost line",
+      JSON.stringify({ ...input, logistics: [{ label: "Transportation" }] }),
+    ],
+    ["bad delivery fee", JSON.stringify({ ...input, deliveryFeeKobo: "1500" })],
   ])("treats a shape-corrupt row (%s) as corrupt", async (_name, json) => {
     const db = openNodeDatabase(":memory:");
     const corrupt: { id: string }[] = [];
@@ -207,6 +219,58 @@ describe("SqliteProductRepository specifics", () => {
     expect((await repo.list()).map((p) => p.id)).toEqual([good.id]);
     expect(corrupt.map((r) => r.id)).toEqual(["bad"]);
     expect(await repo.get("bad")).toBeNull();
+    db.close();
+  });
+
+  it("rolls back a failed migration", async () => {
+    const db = openNodeDatabase(":memory:");
+    // The real migration runs first, so there is something to undo.
+    const failing: SqlDatabase = {
+      ...db,
+      execAsync: (source) =>
+        db.execAsync(
+          source.includes("CREATE TABLE")
+            ? `${source}\nNOT VALID SQL;`
+            : source,
+        ),
+    };
+
+    await expect(SqliteProductRepository.open(failing)).rejects.toThrow(
+      "syntax error",
+    );
+
+    expect(
+      await db.getFirstAsync(
+        "SELECT name FROM sqlite_master WHERE name = 'products'",
+        [],
+      ),
+    ).toBeNull();
+    expect(await db.getFirstAsync("PRAGMA user_version", [])).toEqual({
+      user_version: 0,
+    });
+    db.close();
+  });
+
+  it("reports the migration error when ROLLBACK also fails", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const db = openNodeDatabase(":memory:");
+    const failing: SqlDatabase = {
+      ...db,
+      async execAsync(source) {
+        if (source.includes("CREATE TABLE")) throw new Error("disk is full");
+        if (source === "ROLLBACK") throw new Error("no transaction is active");
+        await db.execAsync(source);
+      },
+    };
+
+    await expect(SqliteProductRepository.open(failing)).rejects.toThrow(
+      "disk is full",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "Rollback failed",
+      expect.objectContaining({ message: "no transaction is active" }),
+    );
+    warn.mockRestore();
     db.close();
   });
 

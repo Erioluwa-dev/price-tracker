@@ -99,7 +99,12 @@ export async function migrate(db: SqlDatabase): Promise<void> {
       await db.execAsync(`${sql}\nPRAGMA user_version = ${next};`);
       await db.execAsync("COMMIT");
     } catch (error) {
-      await db.execAsync("ROLLBACK");
+      try {
+        await db.execAsync("ROLLBACK");
+      } catch (rollbackError) {
+        // Only logged, so the migration error stays the one the caller sees.
+        console.warn("Rollback failed", rollbackError);
+      }
       throw error;
     }
     version = next;
