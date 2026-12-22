@@ -1,8 +1,7 @@
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,6 +15,7 @@ import type { Product } from "../storage/types";
 import { colors, spacing } from "../ui/theme";
 import { Breakdown } from "./Breakdown";
 import { Button } from "./Button";
+import { confirmProductDelete } from "./confirmProductDelete";
 import { formatDate } from "./formatDate";
 import { Message } from "./Message";
 
@@ -28,6 +28,7 @@ type State =
 export function ProductDetail({ id }: { id: string }) {
   const repository = useProductRepository();
   const router = useRouter();
+  const navigation = useNavigation();
   // An object so that Retry can ask for the same product again.
   const [request, setRequest] = useState({ id });
   const [state, setState] = useState<State>({ status: "loading" });
@@ -102,23 +103,14 @@ export function ProductDetail({ id }: { id: string }) {
     setDeleteFailed(false);
     try {
       await repository.delete(product.id);
-      backToList();
+      // The seller may have left while the delete ran.
+      if (navigation.isFocused()) backToList();
     } catch (error) {
       console.warn("Could not delete the product", error);
       setDeleteFailed(true);
       setDeleting(false);
     }
   };
-
-  const confirmDelete = () =>
-    Alert.alert(
-      "Delete product?",
-      `“${product.name}” will be removed from this phone. This cannot be undone.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: () => void remove() },
-      ],
-    );
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -147,7 +139,7 @@ export function ProductDetail({ id }: { id: string }) {
         label="Delete"
         variant="danger"
         disabled={deleting}
-        onPress={confirmDelete}
+        onPress={() => confirmProductDelete(product.name, () => void remove())}
       />
     </ScrollView>
   );
